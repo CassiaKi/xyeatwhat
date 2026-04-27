@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>小鱼今天吃什么</title>
+    <style>
+        :root {
+            --bg: #050505;
+            --card: #121214;
+            --accent: #3b82f6;
+            --danger: #ef4444;
+            --text: #fafafa;
+            --text-dim: #71717a;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, "SF Pro Display", "PingFang SC", sans-serif;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .container { width: 92%; max-width: 400px; display: grid; gap: 12px; }
+
+        .card {
+            background: var(--card);
+            border: 1px solid #27272a;
+            border-radius: 24px;
+            padding: 18px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* 顶部标题卡片 */
+        .header-card { background: linear-gradient(135deg, #1e1e22, #121214); text-align: center; padding: 12px; }
+        .header-title {
+            font-size: 1rem; font-weight: 800; letter-spacing: 3px;
+            background: linear-gradient(90deg, #fff, var(--accent), #fff);
+            background-size: 200% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            animation: shine 4s linear infinite;
+        }
+        @keyframes shine { to { background-position: 200% center; } }
+
+        /* 时间卡片 */
+        .time-card { text-align: center; padding: 12px; }
+        #current-time {
+            font-size: 2rem; font-weight: 900; letter-spacing: -1px;
+            background: linear-gradient(to bottom, #fff, #71717a);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .seconds-dot {
+            display: inline-block; width: 6px; height: 6px; background: var(--accent);
+            border-radius: 50%; margin-left: 5px; animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); }
+            70% { opacity: 0.3; transform: scale(1.5); box-shadow: 0 0 0 8px rgba(59, 130, 246, 0); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        .label { color: var(--text-dim); font-size: 0.6rem; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+        #food-display { font-size: 1.3rem; font-weight: 800; margin: 10px 0; color: var(--accent); min-height: 32px; }
+        #wisdom-display { font-size: 0.85rem; line-height: 1.5; color: #d4d4d8; min-height: 75px; display: flex; align-items: center; font-style: italic; }
+
+        .btn {
+            background: #fff; color: #000; border: none; padding: 12px;
+            border-radius: 14px; font-weight: 800; cursor: pointer; width: 100%;
+            font-size: 0.85rem;
+        }
+        .btn:active { transform: scale(0.96); }
+        .btn-ghost { background: transparent; border: 1px solid #3f3f46; color: #fff; margin-top: 8px; }
+
+        /* 强行下班锁定弹窗 */
+        #lock-overlay {
+            position: fixed; inset: 0; 
+            background: rgba(0, 0, 0, 0.95);
+            display: none; /* 初始隐藏 */
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            backdrop-filter: blur(20px);
+            cursor: not-allowed; /* 显示禁用光标 */
+        }
+
+        .lock-box {
+            text-align: center;
+            padding: 40px 20px;
+            border-radius: 32px;
+            border: 2px solid var(--danger);
+            width: 85%;
+            max-width: 320px;
+            box-shadow: 0 0 50px rgba(239, 68, 68, 0.3);
+            animation: shake 0.5s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .lock-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            display: block;
+            animation: blink 1s step-end infinite;
+        }
+
+        @keyframes blink { 
+            50% { opacity: 0; }
+        }
+
+        .refresh-hint {
+            margin-top: 30px;
+            font-size: 0.7rem;
+            color: var(--text-dim);
+            text-decoration: underline;
+            opacity: 0.6;
+        }
+    </style>
+</head>
+<body>
+
+<div id="lock-overlay">
+    <div class="lock-box">
+        <span class="lock-icon">🚫</span>
+        <h2 style="color: var(--danger); margin-bottom: 15px;">强制停机</h2>
+        <p style="color: #eee; line-height: 1.6; font-size: 1rem;">由于你知道了太多真理，系统决定让你强行下班。</p>
+        <p class="refresh-hint">终端已锁定，需物理重启（刷新）</p>
+    </div>
+</div>
+
+<div class="container">
+    <div class="card header-card">
+        <div class="header-title">小鱼今天吃什么</div>
+    </div>
+
+    <div class="card time-card">
+        <div class="label">System Time</div>
+        <div style="display: flex; align-items: center; justify-content: center;">
+            <div id="current-time">00:00</div>
+            <div class="seconds-dot"></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="label">Food Oracle / 食物先知</div>
+        <div id="food-display">等待指令...</div>
+        <button class="btn" onclick="rollFood()">SPIN</button>
+    </div>
+
+    <div class="card">
+        <div class="label">System Wisdom / 避坑指南</div>
+        <div id="wisdom-display">载入中...</div>
+        <button class="btn btn-ghost" onclick="rollWisdom()">NEXT</button>
+    </div>
+</div>
+
+<script>
+    let globalClicks = 0;
+
+    function checkLock() {
+        globalClicks++;
+        if (globalClicks >= 10) {
+            document.getElementById('lock-overlay').style.display = 'flex';
+            // 彻底禁用页面滚动
+            document.body.style.overflow = 'hidden';
+            // 甚至可以移除容器防止键盘操作
+            console.warn("SYSTEM LOCKED: GO OFF WORK.");
+        }
+    }
+
+    function updateTime() {
+        const now = new Date();
+        document.getElementById('current-time').innerText = 
+            `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+    }
+    setInterval(updateTime, 1000); updateTime();
+
+    const foods = [
+    "🍅 西红柿炒鸡蛋", "🥩 青椒炒肉丝", "🍆 酱爆茄子", "🥔 酸辣土豆丝", 
+    "🥬 蚝油生菜", "🥩 红烧排骨", "🐟 清蒸鲈鱼", "🥘 麻婆豆腐", 
+    "🍗 宫保鸡丁", "🥦 蒜蓉西兰花", "🦐 白灼大鲜虾", "🥩 小炒黄牛肉",
+    "🥒 凉拌黄瓜", "🥓 荷兰豆炒腊肉", "🥘 地三鲜", "🥣 西红柿牛腩汤",
+    "🍜 家常炸酱面", "🥟 猪肉白菜水饺", "🍚 扬州炒饭", "🍳 虾仁蒸蛋",
+    "🥓 尖椒干豆腐", "🥬 腐竹炒肉片", "🥣 冬瓜排骨汤", "🍄 香菇油菜",
+    "🥩 鱼香肉丝", "🍚 腊肠焖饭", "🍳 苦瓜炒蛋", "🥘 萝卜炖羊肉",
+    "🥙 肉夹馍","🍣 寿司", "🥘 冒菜", "🍗 肯德基", "🍱 烤肉饭", "🍜 螺蛳粉", "🍛 咖喱饭", "🍟 麦当劳", "🥤 奶茶", "🥟 蒸饺"];
+    const wisdoms = [
+        "只要我不努力，老板就过不上他想要的生活。",
+        "哪怕是咸鱼，也要做最咸的那一条。",
+        "世上无难事，只要肯放弃。",
+        "既然是小鱼，就没必要像牛马一样拉磨。",
+        "努力不一定会成功，但不努力真的很舒服。",
+        "所有的排班，在摸鱼面前都显得苍白无力。",
+        "如果生活把你击倒，那就顺势躺下。",
+        "早点睡吧，反正明天也解决不了什么。",
+            // --- 职场生存篇 ---
+        "我这人没什么本事，唯一的优点就是：只要还没开会，我就能一直摸鱼。",
+        "如果你觉得累，说明你还活着；如果你觉得烦，说明你还得干。",
+        "所有的‘能者多劳’，最后都变成了‘多劳多错’。",
+
+        // --- 人生清醒篇 ---
+        "如果你觉得自己到了谷底，别怕，那是因为你对谷底的深度还一无所知。",
+        "世上无难事，只要肯放弃。放弃之后，你会发现世界豁然开朗。",
+        "生活不只有眼前的苟且，还有后头的苟且，以及无穷无尽的苟且。",
+        "有些事情如果你现在想不通，那就别想了，反正以后你也想不通。",
+        "在哪里跌倒，就在哪里趴着，不仅舒服，还没人看得见。",
+        "条条大路通罗马，可有人就住在大斗兽场旁边。",
+        "上帝为你关上一扇门的同时，可能顺手把窗户也给你焊死了。",
+
+        // --- 极简幽默篇 ---
+        "别人在跑马拉松，我在旁边发传单：‘慢点跑，前面没饭了’。",
+        "努力不一定成功，但不努力真的好舒服啊。",
+        "所谓成熟，就是你发现世界上 99% 的事都和你没关系。",
+        "如果生活把你击倒，那就顺势躺下，看看天空，云挺好看的。",
+        "我的原则是：只要我不尴尬，尴尬的就是生活。"
+    ];
+
+    function rollFood() {
+        checkLock();
+        const display = document.getElementById('food-display');
+        let i = 0;
+        const timer = setInterval(() => {
+            display.innerText = foods[Math.floor(Math.random() * foods.length)];
+            if(++i > 8) clearInterval(timer);
+        }, 50);
+    }
+
+    function rollWisdom() {
+        checkLock();
+        const box = document.getElementById('wisdom-display');
+        box.style.opacity = 0;
+        setTimeout(() => {
+            box.innerText = wisdoms[Math.floor(Math.random() * wisdoms.length)];
+            box.style.opacity = 1;
+        }, 200);
+    }
+
+    rollWisdom();
+    globalClicks = 0; // 重置初始化产生的计数
+</script>
+
+</body>
+</html>
